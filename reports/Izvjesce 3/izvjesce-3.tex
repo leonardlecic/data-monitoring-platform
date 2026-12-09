@@ -68,6 +68,11 @@ Na pregledu je gradski graf praznih stanica po satima. Popis
 \emph{Najčešće prazne} ne uključuje održavanje i traži najmanje
 100 uzoraka. Favoriti s uobičajenim vremenom korištenja spremaju se
 lokalno u pregledniku, pa se ne sinkroniziraju među uređajima.
+Uz nazive statistika stoji ikona s kratkim objašnjenjem (na prelasku
+mišem, fokusu ili dodiru). Stanje stanice dohvaća se uživo izravno iz
+javnog Bajs feeda u pregledniku, bez našeg poslužitelja; ako feed nije
+dostupan, prikazuje se stanje iz zadnje snimke s jasnom oznakom.
+Statistika i povijest ostaju iz baze.
 Dijalog \emph{O podacima} objašnjava obradu. Dostupne su svijetla i
 tamna tema sa zelenim naglaskom te raspored prilagođen od mobitela
 do širokih zaslona.
@@ -86,9 +91,9 @@ GitHub Pages. \textbf{Prva objava još nije obavljena}, pa
 aplikacija za sada radi samo lokalno.
 
 \section*{5. Provjere i poteškoće}
-Prošla su \textbf{105 Python testova} (pytest), \textbf{217 testova}
-u Vitestu i \textbf{34 end-to-end testa} u Playwrightu, od kojih
-16 provjerava pristupačnost alatom axe. Ruff te provjere tipova i
+Prošla su \textbf{105 Python testova} (pytest), \textbf{273 testa}
+u Vitestu i \textbf{56 end-to-end testova} u Playwrightu, uključujući
+provjere pristupačnost alatom axe. Ruff te provjere tipova i
 lintera prolaze bez primjedbi.
 
 Neovisni pregledi koda otkrili su greške koje smo ispravili:
