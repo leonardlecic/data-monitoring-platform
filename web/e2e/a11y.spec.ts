@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import type { Page } from '@playwright/test'
 import { RICH, waitForData } from './helpers'
 
 const TAGS = ['wcag2a', 'wcag2aa']

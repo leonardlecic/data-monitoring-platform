@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { RICH, STATION_COUNT, trackErrors, waitForData } from './helpers'
 
 test('loads all stations without errors', async ({ page }) => {
