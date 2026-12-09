@@ -1,4 +1,4 @@
-"""Offline checks of the dashboard export on small synthetic SQLite databases."""
+"""Offline checks of the dashboard export on small test SQLite databases."""
 
 import hashlib
 import json
