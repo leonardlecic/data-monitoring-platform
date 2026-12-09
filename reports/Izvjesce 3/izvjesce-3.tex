@@ -1,0 +1,101 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{lmroman10-regular.otf}[
+    BoldFont=lmroman10-bold.otf,
+    ItalicFont=lmroman10-italic.otf,
+    BoldItalicFont=lmroman10-bolditalic.otf]
+  \setmonofont{lmmono10-regular.otf}
+\fi
+\usepackage[croatian]{babel}
+\usepackage[margin=24mm]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[itemize]{nosep,leftmargin=16pt,topsep=3pt}
+\setlist[enumerate]{nosep,leftmargin=18pt,topsep=3pt}
+\hypersetup{pdftitle={Data Monitoring Platform - Izvješće 3},pdfauthor={Leonard Lečić i Dario Golubović}}
+\AtEndDocument{\clearpage\ifnum\value{page}=3\relax\else
+\PackageError{KT3}{Izvjesce mora imati dvije stranice}{Prilagodite duljinu sadrzaja.}\fi}
+\begin{document}
+\begin{center}
+{\Large\bfseries Data Monitoring Platform}\\[5pt]
+{\large Izvješće 3 -- Treća kontrolna točka}\\[7pt]
+Leonard Lečić i Dario Golubović\\
+Skriptni jezici \quad | \quad 18. prosinca 2026.
+\end{center}
+
+\section*{1. Što je novo u odnosu na KT2}
+U drugoj točki imali smo samo prikupljanje podataka u lokalnu bazu.
+Od tada smo dodali sve što je potrebno da se te podatke vidi i
+koristi: izvoz podataka, web aplikaciju \textbf{BajsUI} (verzija
+1.0.0), prikaz stanja uživo, objašnjenja statistika te objavu na
+GitHub Pagesu. Prikupljanje se nastavlja neizmijenjeno.
+
+\section*{2. Nove komponente}
+\textbf{Izvoz podataka.} Nova naredba \texttt{export-dashboard}
+iz SQLite baze izrađuje statičke JSON datoteke (oko 8~MB) po
+gradu i po stanici. Vrijeme pretvara iz UTC-a u Europe/Zagreb.
+Stanice na održavanju ne ulaze u udio praznih ni u prosjek, nego
+se iskazuju zasebno, a uz svaku vrijednost stoji broj uzoraka.
+
+\textbf{Aplikacija BajsUI.} Statička stranica bez poslužitelja:
+karta s jednim pinom po stanici (obojen prema dostupnosti),
+panel stanice s udjelom praznih, prosječnim brojem bicikala,
+grafom po satima, poviješću (7 dana, 14 dana, sve) i savjetom
+\emph{Najbolje vrijeme}, gradski pregled, popis \emph{Najčešće
+prazne} te favoriti spremljeni u pregledniku. Dostupne su svijetla
+i tamna tema te prikaz za mobitel. Aplikacija je objavljena na
+GitHub Pagesu.
+
+\textbf{Stanje uživo.} Preglednik izravno iz javnog Bajs feeda
+dohvaća trenutni broj bicikala i slobodnih mjesta (jednom u minuti,
+dok je kartica otvorena). Statistika i povijest i dalje dolaze iz
+baze. Ako feed nije dostupan, prikazuje se stanje iz zadnje snimke
+s jasnom oznakom, a ne zastarjeli podaci.
+
+\textbf{Objašnjenja.} Uz nazive statistika dodali smo ikonu s kratkim
+objašnjenjem, a oznake stanja preimenovali smo u \emph{stanje u
+zadnjoj snimci} da se ne shvate kao vjerojatnost ili stanje uživo.
+
+\newpage
+\section*{3. Podaci}
+Baza sada ima \textbf{7.401 snimku} s po 200 stanica, do 8.
+prosinca 2026. u 16:07 (u KT2: 3.683 snimke). Statistika u
+aplikaciji vrijedi do tog trenutka; novija se dobiva ponovnim
+izvozom iz baze.
+
+\section*{4. Ispravci tijekom rada}
+Neovisni pregledi i ručno testiranje otkrili su greške koje smo
+ispravili: slobodna parkirna mjesta prikazivala su se kao
+kapacitet, \emph{Najbolje vrijeme} pogrešno je radilo oko ponoći,
+tijekom učitavanja pojavljivala se lažna poruka da stanica nije
+pronađena, a pinovi su nestajali kad se klasična podloga karte
+sporo učitavala (sada ostaju, uz obavijest). Dio testova bio je
+nestabilan zbog selektora i razlika u verziji Node.js okruženja,
+pa smo ih prilagodili.
+
+\section*{5. Provjere}
+Umjesto 26 testova iz KT2 sada prolazi \textbf{105 Python testova},
+\textbf{273 testa} u Vitestu i \textbf{56 end-to-end testova} u
+Playwrightu, uključujući provjere pristupačnosti alatom axe. Ruff,
+provjera tipova i linter prolaze. Uveli smo GitHub Actions za
+provjere i objavu te datoteku \texttt{CHANGELOG.md} s verzijom 1.0.0.
+Ograničenje: favoriti su vezani uz pojedini preglednik, a stanje
+uživo ovisi o dostupnosti Bajs feeda.
+
+\section*{6. Plan za nastavak rada}
+Za KT4, do 22. siječnja, planiramo povezati podatke s vremenskim
+API-jem Open-Meteo i usporediti dostupnost bicikala u kišnim i
+suhim terminima. Zatim ćemo dodati obavijesti e-poštom. Na kraju
+ćemo provjeriti cijeli postupak, ispraviti preostale greške i
+dovršiti upute. Posao dijelimo na analizu i prikaz te povezivanje
+s vremenom i obavijestima, uz zajedničku provjeru aplikacije.
+
+\end{document}

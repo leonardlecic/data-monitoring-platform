@@ -16,3 +16,8 @@ __pycache__/
 /reports/**/*.aux
 /reports/**/*.log
 /reports/**/*.out
+
+# Local editor state and generated dashboard temp dirs
+.claude/
+web/public/data/.export-*
+!/web/src/test-fixtures/parity/*.sqlite3

@@ -57,12 +57,43 @@ Testni primjer daje dvije aktivne stanice, od kojih je jedna prazna, te
 jednu stanicu na održavanju. Ponovni uvoz s istim vremenom snimke vraća
 `already_stored`.
 
+## Obrada podataka
+
+Tijek je: SQLite baza, naredba `export-dashboard`, statički JSON, BajsUI.
+Naredba čita bazu samo za čitanje i stvara JSON datoteke koje web sučelje
+učitava izravno, bez poslužitelja.
+
+```powershell
+./.venv/Scripts/python.exe -m data_monitoring export-dashboard --database data/monitoring.sqlite3 --out web/public/data
+```
+
+Trenutno stanje stanica BajsUI uzima uživo: preglednik svake minute (dok je
+stranica otvorena) izravno čita javni Bajs izvor
+`https://maps.nextbike.net/maps/nextbike-live.json?domains=hd` i time zamjenjuje samo
+zadnje stanje stanice (bicikli, slobodna mjesta, održavanje). Taj servis pritom vidi IP
+adresu posjetitelja. Sve statistike, grafovi i povijest ostaju iz izvezenih podataka
+do zadnje snimke u bazi. Ako uživo nije dostupno, prikazuje se zadnja snimka i to je
+jasno označeno.
+
+Vremena u bazi spremljena su u UTC-u, a izvoz ih pretvara u vrijeme
+Europe/Zagreb (uz ljetno i zimsko računanje) pa su dan u tjednu i sat
+lokalni. Snimke stanica na održavanju ne ulaze u postotke bez bicikala
+niti u prosjeke, a njihov se udio izvozi zasebno. Uz svaki postotak
+navodi se broj uzoraka. Praznine u prikupljanju nisu problem: računaju se
+samo snimke koje postoje. Koordinate stanica dohvaćaju se jednom iz
+javnog Bajs feeda skriptom `scripts/fetch_station_geo.py` i spremaju u
+`config/bajs-stations-geo.json`. Točan opis datoteka nalazi se u
+`docs/data-contract.md`. Povijest po satima obuhvaća cijelo razdoblje
+prikupljanja, a `city.json` sadrži gradski profil po danu u tjednu i satu.
+
 ## Struktura repozitorija
 
 - `src/data_monitoring/` sadrži CLI, Bajs adapter i SQLite pohranu.
+- `src/data_monitoring/export/` sadrži izvoz podataka za BajsUI.
+- `web/` sadrži BajsUI, statičku web nadzornu ploču (vidi `web/README.md`).
 - `config/` sadrži primjer konfiguracije.
 - `tests/` sadrži automatizirane provjere i sintetički Bajs odgovor.
-- `scripts/` sadrži PowerShell naredbu za provjere projekta.
+- `scripts/` sadrži PowerShell naredbu za provjere projekta, `fetch_station_geo.py` za koordinate stanica i `make_parity_fixture.py` za testni primjer izvoza.
 - `reports/` sadrži PDF izvješća i pripadajuće LaTeX izvore.
 - `data/` sadrži lokalne baze koje Git ignorira.
 - `notes/` služi za lokalne nacrte, radne bilješke i alate.
