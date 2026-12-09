@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AboutDialog } from './about-dialog'
 import { meta } from '@/test-fixtures'
@@ -30,6 +30,8 @@ describe('AboutDialog', () => {
     render(<><button>outside</button><AboutDialog meta={meta} /></>)
     await userEvent.click(screen.getByRole('button', { name: /O podacima/ }))
     const d = await screen.findByRole('dialog')
+    // the library moves focus into the dialog asynchronously; tabbing earlier races it on slow machines
+    await waitFor(() => expect(d.contains(document.activeElement)).toBe(true))
     for (let i = 0; i < 4; i++) {
       await userEvent.tab()
       const el = document.activeElement as HTMLElement
