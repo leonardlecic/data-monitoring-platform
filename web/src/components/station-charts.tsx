@@ -1,3 +1,5 @@
+import { InfoHint } from '@/components/info-hint'
+import { HINT } from '@/lib/hints'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
@@ -30,7 +32,10 @@ export function HourlyChart({ profile, sel, setSel }: { profile: StationDetail['
 
   return (
     <section aria-labelledby="hourly-title" className="space-y-3">
-      <h3 id="hourly-title" className="text-sm font-medium">Prosječna dostupnost po satu</h3>
+      <div className="flex items-center gap-1">
+        <h3 id="hourly-title" className="text-sm font-medium">Prosječna dostupnost po satu</h3>
+        <InfoHint label="Prosječna dostupnost po satu">{HINT.hourly}</InfoHint>
+      </div>
       <ToggleGroup
         value={[sel]}
         onValueChange={(v) => v[0] && setSel(v[0])}
@@ -126,7 +131,10 @@ export function HistoryChart({ history, period }: { history: StationDetail['hist
 
   return (
     <section aria-labelledby="history-title" className="space-y-3">
-      <h3 id="history-title" className="text-sm font-medium">{title}</h3>
+      <div className="flex items-center gap-1">
+        <h3 id="history-title" className="text-sm font-medium">{title}</h3>
+        <InfoHint label="Povijest broja bicikala">{HINT.history}</InfoHint>
+      </div>
       {options.length > 1 && (
         <ToggleGroup
           value={[choice]}
@@ -184,6 +192,7 @@ export default function StationCharts({ detail, period }: { detail: StationDetai
       {best && (
         <p className="-mt-2 text-sm text-muted-foreground" data-testid="best-time">
           <span className="font-medium text-foreground">Najbolje vrijeme</span> · {best}
+          <InfoHint label="Najbolje vrijeme" className="-my-1 ml-1 align-middle">{HINT.bestTime}</InfoHint>
         </p>
       )}
       <HourlyChart profile={detail.profile} sel={sel} setSel={setSel} />

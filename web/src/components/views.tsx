@@ -1,3 +1,5 @@
+import { InfoHint } from '@/components/info-hint'
+import { HINT } from '@/lib/hints'
 import { lazy, Suspense, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -68,7 +70,10 @@ export function OverviewBody({ meta, city, stations, visible, selectedId, onNavi
       )}
       <section aria-labelledby="top-title" className="mt-2">
         <div className="flex items-baseline justify-between pr-4">
-          <h2 id="top-title" className="px-4 pb-1 pt-3 text-sm font-medium">Najčešće prazne</h2>
+          <div className="flex items-center gap-1 pl-4 pt-3">
+            <h2 id="top-title" className="pb-1 text-sm font-medium">Najčešće prazne</h2>
+            <InfoHint label="Najčešće prazne">{HINT.top}</InfoHint>
+          </div>
           <a href={formatHash({ kind: 'view', view: 'prazne' })} className="text-xs text-primary underline-offset-4 hover:underline">
             Sve
           </a>

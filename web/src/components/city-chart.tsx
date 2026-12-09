@@ -1,3 +1,5 @@
+import { InfoHint } from '@/components/info-hint'
+import { HINT } from '@/lib/hints'
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
@@ -19,7 +21,10 @@ export default function CityChart({ city }: { city: CityProfile }) {
   const scope = dow === null ? 'cijeli tjedan' : DOW_LONG[dow]
   return (
     <section aria-labelledby="city-title" className="mx-4 mt-3 space-y-3 rounded-xl border p-3">
-      <h2 id="city-title" className="text-sm font-medium">Udio praznih stanica po satu</h2>
+      <div className="flex items-center gap-1">
+        <h2 id="city-title" className="text-sm font-medium">Udio praznih stanica po satu</h2>
+        <InfoHint label="Udio praznih stanica po satu">{HINT.city}</InfoHint>
+      </div>
       <ToggleGroup value={[sel]} onValueChange={(v) => v[0] && setSel(v[0])} variant="outline" size="sm" spacing={1} aria-label="Dan u tjednu (cijeli grad)" className="flex-wrap">
         <ToggleGroupItem value="all" className="max-lg:h-11 max-lg:min-w-11">Tjedan</ToggleGroupItem>
         {DOW_SHORT.map((d, i) => (

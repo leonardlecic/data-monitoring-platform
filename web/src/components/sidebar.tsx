@@ -4,7 +4,10 @@ import { Input } from '@/components/ui/input'
 import { EmptyState, ErrorState, ListSkeleton, Skeleton } from '@/components/states'
 import { EmptiestBody, FavoritesBody, MapBody, OverviewBody, SettingsBody } from '@/components/views'
 import type { Dashboard, Loadable } from '@/hooks/use-data'
-import { fmtDateTime, fmtNumber } from '@/lib/format'
+import type { LiveInfo } from '@/hooks/use-live'
+import { InfoHint } from '@/components/info-hint'
+import { HINT } from '@/lib/hints'
+import { fmtDateTime, fmtNumber, fmtTimeSeconds } from '@/lib/format'
 import { filterByName } from '@/lib/search'
 import { summarize } from '@/lib/stats'
 import { formatHash, VIEW_LABEL, VIEWS, type ViewName } from '@/lib/route'
@@ -27,11 +30,12 @@ interface Props {
   query: string
   onQuery: (q: string) => void
   theme: { pref: ThemePref; setPref: (p: ThemePref) => void }
+  live?: LiveInfo
   /** Called when a link inside the sidebar is followed (closes the mobile drawer). */
   onNavigate?: () => void
 }
 
-function Summary({ data }: { data: Loadable<Dashboard> }) {
+function Summary({ data, live }: { data: Loadable<Dashboard>; live: LiveInfo }) {
   if (data.status !== 'ready') {
     return <Skeleton className="h-16" />
   }
@@ -42,17 +46,33 @@ function Summary({ data }: { data: Loadable<Dashboard> }) {
     { label: 'na održavanju', value: s.maintenance, dot: 'bg-maint' },
   ]
   return (
-    <dl aria-label="Sažetak stanica" className="grid grid-cols-3 gap-2">
-      {items.map((i) => (
-        <div key={i.label} className="flex min-w-0 flex-col-reverse justify-end gap-1.5 rounded-lg border px-2 py-2">
-          <dt className="flex items-start gap-1 text-xs leading-tight text-muted-foreground">
-            <span aria-hidden="true" className={cn('mt-[3px] size-1.5 shrink-0 rounded-full', i.dot)} />
-            <span className="[overflow-wrap:anywhere]">{i.label}</span>
-          </dt>
-          <dd className="tabular text-lg font-semibold leading-none">{fmtNumber(i.value, 0)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div>
+      <p className="mb-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+        {live.status === 'ok' ? (
+          <>
+            <span className="rounded-full bg-accent px-1.5 py-0.5 font-medium text-accent-foreground">Uživo</span>
+            <span className="tabular">Stanje · {fmtTimeSeconds(live.fetchedAt)}</span>
+          </>
+        ) : (
+          <span>
+            Stanje u zadnjoj snimci: {fmtDateTime(data.data.meta.to)}
+            {live.status === 'unavailable' && ' (uživo trenutno nije dostupno)'}
+          </span>
+        )}
+        <InfoHint label="Brojke stanica">{live.status === 'ok' ? HINT.summaryLive : HINT.summary}</InfoHint>
+      </p>
+      <dl aria-label="Sažetak stanica" className="grid grid-cols-3 gap-2">
+        {items.map((i) => (
+          <div key={i.label} className="flex min-w-0 flex-col-reverse justify-end gap-1.5 rounded-lg border px-2 py-2">
+            <dt className="flex items-start gap-1 text-xs leading-tight text-muted-foreground">
+              <span aria-hidden="true" className={cn('mt-[3px] size-1.5 shrink-0 rounded-full', i.dot)} />
+              <span className="[overflow-wrap:anywhere]">{i.label}</span>
+            </dt>
+            <dd className="tabular text-lg font-semibold leading-none">{fmtNumber(i.value, 0)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 
@@ -96,7 +116,7 @@ export function Sidebar(props: Props) {
             className="h-11 pl-9 text-base lg:h-9 lg:text-sm"
           />
         </div>
-        <Summary data={data} />
+        <Summary data={data} live={props.live ?? { status: 'pending', fetchedAt: null }} />
       </div>
       <nav aria-label="Glavna navigacija" className="shrink-0 px-2">
         <ul className="space-y-0.5">

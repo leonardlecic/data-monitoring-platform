@@ -22,6 +22,7 @@ function buildFormatters(timeZone: string) {
     dateTime: new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone }),
     dateOnly: new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'numeric', year: 'numeric', timeZone }),
     shortDay: new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'numeric', timeZone }),
+    timeSec: new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }),
     dayHour: new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone }),
   }
 }
@@ -50,6 +51,7 @@ function fmtWith(pick: (f: typeof fmts) => Intl.DateTimeFormat, iso: string | nu
 }
 
 export const fmtDateTime = (iso: string | null | undefined) => fmtWith((f) => f.dateTime, iso)
+export const fmtTimeSeconds = (iso: string | null | undefined) => fmtWith((f) => f.timeSec, iso)
 export const fmtDate = (iso: string | null | undefined) => fmtWith((f) => f.dateOnly, iso)
 export const fmtShortDay = (ms: number) => fmts.shortDay.format(ms)
 export const fmtDayHour = (ms: number) => fmts.dayHour.format(ms)

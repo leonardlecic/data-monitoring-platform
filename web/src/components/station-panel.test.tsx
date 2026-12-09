@@ -37,7 +37,8 @@ describe('StationPanelBody', () => {
     expect(screen.getByText((_, el) => el?.tagName === 'P' && /^5\s+bicikala$/.test(el.textContent ?? ''))).toBeInTheDocument()
     expect(screen.getByText('12 slobodnih mjesta')).toBeInTheDocument()
     expect(screen.queryByText(/\/\s*12/)).not.toBeInTheDocument() // free spaces are not a capacity
-    expect(screen.getByText(/Zadnje očitanje: .*16:07/)).toBeInTheDocument()
+    expect(screen.getByText(/Snimljeno: .*16:07 · podaci nisu uživo/)).toBeInTheDocument()
+    expect(screen.queryByText('Trenutno')).not.toBeInTheDocument()
     expect(screen.getByText('Udio praznih').nextSibling).toHaveTextContent(/42,3\s%/)
     expect(screen.getByText('Prosjek bicikala').nextSibling).toHaveTextContent('3,5')
     expect(screen.getByText('Na održavanju').nextSibling).toHaveTextContent(/5,0\s%|5\s%/)

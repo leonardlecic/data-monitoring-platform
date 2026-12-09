@@ -16,6 +16,15 @@ export function AboutDialog({ meta }: { meta: Meta | null }) {
         <DialogTitle>O podacima</DialogTitle>
         <DialogDescription>Kako nastaju brojke koje vidite u BajsUI-ju.</DialogDescription>
         <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            Trenutno stanje (broj bicikala, slobodna mjesta, održavanje) osvježava se uživo svake minute dok je stranica
+            otvorena. Preglednik ga dohvaća izravno iz javnog Bajs (Nextbike) izvora na maps.nextbike.net; taj servis
+            pritom vidi vašu IP adresu. Ako izvor nije dostupan, vidite zadnju snimku i to je jasno označeno.
+          </li>
+          <li>
+            Statistike, grafovi i povijest temelje se na prikupljenoj bazi{meta ? ` do ${fmtDateTime(meta.to)}` : ''}; uživo
+            se mijenja samo trenutno stanje.
+          </li>
           <li>Stanje svih stanica bilježi se otprilike svakih 5 minuta (snimka stanja).</li>
           <li>Izvor je javni Bajs (Nextbike) izvor podataka.</li>
           <li>Vremena su pretvorena u vremensku zonu Europe/Zagreb, uključujući ljetno računanje vremena.</li>
