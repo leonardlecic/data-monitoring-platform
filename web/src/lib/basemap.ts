@@ -52,10 +52,38 @@ const CLASSIC: Record<ResolvedTheme, string> = {
 }
 
 /** Satellite looks the same in both UI themes; the classic map follows the theme. */
+export const BLANK_KEY = 'blank'
 export const styleKey = (b: Basemap, theme: ResolvedTheme): string => (b === 'satellite' ? 'satellite' : `classic-${theme}`)
 
-export const styleFor = (b: Basemap, theme: ResolvedTheme): string | StyleSpecification =>
-  b === 'satellite' ? satelliteStyle() : CLASSIC[theme]
+/** URL of the CARTO vector style used for the classic map. */
+export const classicStyleUrl = (theme: ResolvedTheme): string => CLASSIC[theme]
+
+/** Plain background style: the map can always start (and keep its pins) before any basemap has loaded. */
+export function blankStyle(): StyleSpecification {
+  return { version: 8, glyphs: GLYPHS, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e4e4e7' } }] }
+}
+
+export const STYLE_TIMEOUT_MS = 8000
+
+/**
+ * Fetches a vector style JSON ourselves so the map only swaps styles once the new one is really in hand:
+ * handing maplibre a URL drops the old style (and our pins) immediately, and a slow or blocked style
+ * server would leave the map without any style. Rejects on network error, non-2xx, bad JSON or timeout.
+ */
+export async function fetchStyle(url: string, timeoutMs = STYLE_TIMEOUT_MS, fetchImpl: typeof fetch = fetch): Promise<StyleSpecification> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetchImpl(url, { signal: ctrl.signal })
+    if (!res.ok) throw new Error(`style HTTP ${res.status}`)
+    const json: unknown = await res.json()
+    const s = json as Partial<StyleSpecification> | null
+    if (!s || typeof s !== 'object' || s.version !== 8 || !Array.isArray(s.layers)) throw new Error('not a map style')
+    return s as StyleSpecification
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 export const parseBasemap = (raw: unknown): Basemap => (raw === 'classic' || raw === 'satellite' ? raw : DEFAULT_BASEMAP)
 

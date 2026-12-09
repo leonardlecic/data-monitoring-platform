@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { BASEMAP_KEY, loadBasemap, parseBasemap, satelliteStyle, saveBasemap, styleFor, styleKey } from './basemap'
+import { BASEMAP_KEY, loadBasemap, parseBasemap, satelliteStyle, saveBasemap, styleKey, classicStyleUrl, blankStyle, fetchStyle } from './basemap'
 
 describe('basemap storage', () => {
   it('defaults to satellite and falls back to it for invalid values', () => {
@@ -39,7 +39,39 @@ describe('styles', () => {
   it('satellite is theme independent; classic follows the theme', () => {
     expect(styleKey('satellite', 'light')).toBe(styleKey('satellite', 'dark'))
     expect(styleKey('classic', 'light')).not.toBe(styleKey('classic', 'dark'))
-    expect(styleFor('classic', 'dark')).toContain('dark-matter')
-    expect(styleFor('classic', 'light')).toContain('positron')
+    expect(classicStyleUrl('dark')).toContain('dark-matter')
+    expect(classicStyleUrl('light')).toContain('positron')
+  })
+})
+
+describe('fetchStyle (the classic style is fetched before it replaces the current one)', () => {
+  const ok = (body: unknown, status = 200) => vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
+  const style = { version: 8, sources: {}, layers: [] }
+
+  it('returns a valid style', async () => {
+    const f = ok(style)
+    await expect(fetchStyle('u', 1000, f as never)).resolves.toEqual(style)
+    expect(f).toHaveBeenCalledWith('u', expect.objectContaining({ signal: expect.any(AbortSignal) }))
+  })
+  it('rejects on HTTP errors, non-style JSON and network errors', async () => {
+    await expect(fetchStyle('u', 1000, ok(style, 500) as never)).rejects.toThrow('500')
+    await expect(fetchStyle('u', 1000, ok({ hello: 1 }) as never)).rejects.toThrow('not a map style')
+    await expect(fetchStyle('u', 1000, ok({ version: 8 }) as never)).rejects.toThrow('not a map style')
+    await expect(fetchStyle('u', 1000, vi.fn(() => Promise.reject(new TypeError('offline'))) as never)).rejects.toThrow('offline')
+  })
+  it('aborts a hung request after the timeout', async () => {
+    vi.useFakeTimers()
+    const hung = vi.fn((_u: string, init: RequestInit) => new Promise((_res, rej) => init.signal!.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')))))
+    const p = fetchStyle('u', 8000, hung as never)
+    const assertion = expect(p).rejects.toThrow('aborted')
+    await vi.advanceTimersByTimeAsync(8001)
+    await assertion
+    vi.useRealTimers()
+  })
+  it('has a blank fallback style that can hold pins and labels', () => {
+    const b = blankStyle()
+    expect(b.version).toBe(8)
+    expect(b.glyphs).toContain('{fontstack}')
+    expect(b.layers[0]?.type).toBe('background')
   })
 })

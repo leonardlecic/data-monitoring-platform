@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { Station } from '@/lib/data'
 import { clampZoom, coreBounds, selectionPadding, stationsToGeoJSON } from '@/lib/map-data'
-import { MAP_MAX_ZOOM, styleFor, styleKey, type Basemap } from '@/lib/basemap'
+import { blankStyle, BLANK_KEY, classicStyleUrl, fetchStyle, MAP_MAX_ZOOM, satelliteStyle, styleKey, type Basemap } from '@/lib/basemap'
 import type { ResolvedTheme } from '@/lib/theme'
 
 // Bundlers lose the default sibling-file worker lookup, so point maplibre at the emitted asset.
@@ -27,11 +27,13 @@ interface Props {
   isDesktop?: boolean
   /** Changes whenever the map container is resized by layout (e.g. panel open/close). */
   layoutKey?: string
+  /** The classic style could not be loaded (blocked/slow/failed): the map keeps what it shows. */
+  onBasemapUnavailable?: () => void
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function MapView({ stations, selectedId, theme, basemap = 'satellite', onSelect, isDesktop = true, layoutKey }: Props) {
+export default function MapView({ stations, selectedId, theme, basemap = 'satellite', onSelect, isDesktop = true, layoutKey, onBasemapUnavailable }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const latest = useRef({ stations, selectedId, onSelect, isDesktop })
@@ -39,13 +41,19 @@ export default function MapView({ stations, selectedId, theme, basemap = 'satell
     latest.current = { stations, selectedId, onSelect, isDesktop }
   })
   const fitted = useRef(false)
-  const currentStyle = useRef(styleKey(basemap, theme))
+  // Satellite is an inline style and starts at once; the classic style is fetched first (see fetchStyle).
+  const currentStyle = useRef(basemap === 'satellite' ? styleKey(basemap, theme) : BLANK_KEY)
+  const styleRequest = useRef(0)
+  const unavailable = useRef(onBasemapUnavailable)
+  useEffect(() => {
+    unavailable.current = onBasemapUnavailable
+  })
 
   useEffect(() => {
     if (!container.current) return
     const map = new maplibregl.Map({
       container: container.current,
-      style: styleFor(basemap, theme),
+      style: basemap === 'satellite' ? satelliteStyle() : blankStyle(),
       maxZoom: MAP_MAX_ZOOM,
       center: [15.98, 45.81],
       zoom: 11,
@@ -140,6 +148,14 @@ export default function MapView({ stations, selectedId, theme, basemap = 'satell
     }
 
     map.on('style.load', addLayers)
+    // A failing resource must never leave the map without pins: re-add them whenever possible.
+    map.on('error', () => {
+      try {
+        addLayers()
+      } catch {
+        /* style not ready: style.load will add them */
+      }
+    })
     map.on('click', ['pins', 'pins-selected'], (e) => {
       const id = e.features?.[0]?.properties?.id as number | undefined
       if (id !== undefined) latest.current.onSelect(Number(id))
@@ -161,10 +177,25 @@ export default function MapView({ stations, selectedId, theme, basemap = 'satell
   useEffect(() => {
     const map = mapRef.current
     const key = styleKey(basemap, theme)
-    if (map && key !== currentStyle.current) {
+    if (!map) return
+    const request = ++styleRequest.current // also cancels a pending fetch when the user went back
+    if (key === currentStyle.current) return
+    if (basemap === 'satellite') {
       currentStyle.current = key
-      map.setStyle(styleFor(basemap, theme), { diff: false })
+      map.setStyle(satelliteStyle(), { diff: false })
+      return
     }
+    // Classic: keep the current style (and the pins) until the new style JSON is really loaded.
+    fetchStyle(classicStyleUrl(theme)).then(
+      (style) => {
+        if (request !== styleRequest.current || mapRef.current !== map) return
+        currentStyle.current = key
+        map.setStyle(style, { diff: false })
+      },
+      () => {
+        if (request === styleRequest.current && mapRef.current === map) unavailable.current?.()
+      },
+    )
   }, [basemap, theme])
 
   // Data changes + one-time fit to all stations.

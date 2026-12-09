@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import type { Page } from '@playwright/test'
 
 // Counts pixels of the "has bikes" pin colour (#15803d) in a screenshot, decoded in the page.
 async function greenPinPixels(page: Page): Promise<number> {
@@ -35,10 +36,60 @@ test('pins are drawn when stations.json arrives after the style loaded but while
   await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
 })
 
-test('pins return after switching the basemap while the new tiles are slow', async ({ page }) => {
+const STYLE_JSON = /gl\/(positron|dark-matter)-gl-style\/style\.json/
+const classic = (page: Page) => page.getByRole('group', { name: 'Podloga karte' }).getByRole('button', { name: 'Karta', exact: true })
+const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'Klasična karta trenutno nije dostupna' })
+
+// A stale canvas frame can still show pins after the style is gone; a resize clears it, so the check
+// happens after one, which is what exposed the old behaviour.
+async function pinsSurviveResize(page: Page) {
+  await page.setViewportSize({ width: 1300, height: 880 })
+  await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
+}
+
+test('classic style JSON that never answers: pins stay, a notice appears, satellite stays selected', async ({ page }) => {
+  await page.goto('/#/view/karta')
+  await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
+  await page.route(STYLE_JSON, hang)
+  await classic(page).click()
+  await expect(notice(page)).toBeVisible({ timeout: 20_000 }) // after the 8 s style timeout
+  await expect(page.getByRole('group', { name: 'Podloga karte' }).getByRole('button', { name: 'Satelit' })).toHaveAttribute('aria-pressed', 'true')
+  await pinsSurviveResize(page)
+})
+
+test('classic style JSON that fails (HTTP 500): pins stay and the notice is shown', async ({ page }) => {
+  await page.goto('/#/view/karta')
+  await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
+  await page.route(STYLE_JSON, (r) => r.fulfill({ status: 500, body: 'nope' }))
+  await classic(page).click()
+  await expect(notice(page)).toBeVisible()
+  await pinsSurviveResize(page)
+})
+
+test('every tile, glyph and style request hangs: switching to Karta keeps the pins and shows the notice', async ({ page }) => {
   await page.goto('/#/view/karta')
   await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
   await page.route(TILES, hang)
-  await page.getByRole('group', { name: 'Podloga karte' }).getByRole('button', { name: 'Karta', exact: true }).click()
+  await classic(page).click()
+  await expect(notice(page)).toBeVisible({ timeout: 20_000 })
+  await pinsSurviveResize(page)
+})
+
+test('starting with the classic basemap saved while its style is blocked still shows pins', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('bajsui.basemap', 'classic'))
+  await page.route(STYLE_JSON, (r) => r.abort())
+  await page.goto('/#/view/karta')
   await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
+  await expect(notice(page)).toBeVisible()
+  await pinsSurviveResize(page)
+})
+
+test('on a fast network the switch to Karta works: pins stay, no notice, choice is kept', async ({ page }) => {
+  await page.goto('/#/view/karta')
+  await expect.poll(() => greenPinPixels(page), { timeout: 30_000 }).toBeGreaterThan(MIN_PIN_PIXELS)
+  await classic(page).click()
+  await expect(classic(page)).toHaveAttribute('aria-pressed', 'true')
+  await pinsSurviveResize(page)
+  await expect(notice(page)).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('bajsui.basemap'))).toBe('classic')
 })

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { stations } from '@/test-fixtures'
 
 // A fake map that behaves like maplibre where it matters: setStyle wipes sources/layers and
@@ -66,8 +66,13 @@ import MapView from './map-view'
 const fireStyleLoad = () => h.fire()
 const noop = () => {}
 
+const classicStyle = { version: 8, sources: {}, layers: [] }
+const fetchMock = vi.fn()
+
 beforeEach(() => {
   vi.clearAllMocks()
+  fetchMock.mockReset().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(classicStyle))))
+  vi.stubGlobal('fetch', fetchMock)
   h.map.isStyleLoaded.mockImplementation(() => h.sources.size > 0)
   h.map.getZoom.mockReturnValue(11)
   h.sources.clear()
@@ -77,10 +82,13 @@ beforeEach(() => {
 })
 
 describe('MapView', () => {
-  it('uses the theme basemap, exposes a labelled region and reports pin clicks', () => {
+  it('uses the theme basemap, exposes a labelled region and reports pin clicks', async () => {
     const onSelect = vi.fn()
     render(<MapView stations={stations} selectedId={null} theme="dark" basemap="classic" onSelect={onSelect} />)
-    expect(h.ctor.mock.calls[0]![0]).toMatchObject({ style: expect.stringContaining('dark-matter'), maxZoom: 18 })
+    // classic starts on a blank style and swaps once the real style JSON has been fetched
+    expect(h.ctor.mock.calls[0]![0]).toMatchObject({ style: expect.objectContaining({ version: 8, sources: {} }), maxZoom: 18 })
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('dark-matter'), expect.anything())
+    await waitFor(() => expect(h.map.setStyle).toHaveBeenCalledWith(classicStyle, { diff: false }))
     expect(screen.getByRole('region', { name: /Karta stanica/ })).toBeInTheDocument()
     h.handlers['click:pins,pins-selected']![0]!({ features: [{ properties: { id: 2 } }] })
     expect(onSelect).toHaveBeenCalledWith(2)
@@ -112,12 +120,13 @@ describe('MapView', () => {
     expect((h.layers.get('pins-selected') as { filter: unknown[] }).filter).toEqual(['==', ['get', 'id'], 1])
   })
 
-  it('re-adds source and layers after a theme switch wipes the style', () => {
+  it('re-adds source and layers after a theme switch wipes the style', async () => {
     const { rerender } = render(<MapView stations={stations} selectedId={null} theme="light" basemap="classic" onSelect={noop} />)
     fireStyleLoad()
     h.calls.length = 0
     rerender(<MapView stations={stations} selectedId={null} theme="dark" basemap="classic" onSelect={noop} />)
-    expect(h.map.setStyle).toHaveBeenCalledWith(expect.stringContaining('dark-matter'), { diff: false })
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.stringContaining('dark-matter'), expect.anything())
+    await waitFor(() => expect(h.map.setStyle).toHaveBeenCalledWith(classicStyle, { diff: false }))
     expect(h.calls).toContain('addSource:stations')
     expect(h.calls.filter((c) => c.startsWith('addLayer'))).toHaveLength(6)
     expect(h.calls.indexOf('addSource:stations')).toBeLessThan(h.calls.indexOf('addLayer:pins'))
@@ -146,7 +155,7 @@ describe('MapView', () => {
     expect(h.map.setStyle).not.toHaveBeenCalled()
   })
 
-  it('switching satellite -> classic -> satellite re-adds pins, selection filter and keeps fit/zoom behaviour', () => {
+  it('switching satellite -> classic -> satellite re-adds pins, selection filter and keeps fit/zoom behaviour', async () => {
     const p = { stations, theme: 'light' as const, onSelect: noop }
     const { rerender } = render(<MapView {...p} selectedId={2} />)
     fireStyleLoad()
@@ -154,7 +163,8 @@ describe('MapView', () => {
     for (const next of ['classic', 'satellite'] as const) {
       h.calls.length = 0
       rerender(<MapView {...p} selectedId={2} basemap={next} />)
-      expect(h.map.setStyle).toHaveBeenLastCalledWith(next === 'classic' ? expect.stringContaining('positron') : expect.objectContaining({ version: 8 }), { diff: false })
+      if (next === 'classic') expect(fetchMock).toHaveBeenLastCalledWith(expect.stringContaining('positron'), expect.anything())
+      await waitFor(() => expect(h.map.setStyle).toHaveBeenLastCalledWith(next === 'classic' ? classicStyle : expect.objectContaining({ version: 8, layers: expect.any(Array) }), { diff: false }))
       expect(h.calls[0]).toBe('addSource:stations')
       expect(h.calls.filter((c) => c.startsWith('addLayer'))).toHaveLength(6)
       expect((h.layers.get('pins-selected') as { filter: unknown[] }).filter).toEqual(['==', ['get', 'id'], 2])
@@ -221,17 +231,69 @@ describe('MapView', () => {
       expect(h.map.easeTo).toHaveBeenCalled()
     })
 
-    it('after a basemap switch with pending tiles the pins, filter and data are back', () => {
+    it('after a basemap switch with pending tiles the pins, filter and data are back', async () => {
       const { rerender } = render(<MapView stations={stations} selectedId={2} theme="light" onSelect={noop} />)
       fireStyleLoad()
       h.map.isStyleLoaded.mockReturnValue(false)
       h.calls.length = 0
       rerender(<MapView stations={stations} selectedId={2} theme="light" basemap="classic" onSelect={noop} />)
+      await waitFor(() => expect(h.map.setStyle).toHaveBeenCalled())
       expect(h.calls).toContain('addSource:stations')
       expect(h.sources.has('stations')).toBe(true)
       expect((h.layers.get('pins-selected') as { filter: unknown[] }).filter).toEqual(['==', ['get', 'id'], 2])
       rerender(<MapView stations={[...stations, ...stations.slice(0, 1)]} selectedId={2} theme="light" basemap="classic" onSelect={noop} />)
       expect(h.setData).toHaveBeenCalled()
+    })
+  })
+
+  describe('classic style that cannot be loaded keeps the pins', () => {
+    const failures: [string, () => Promise<Response>][] = [
+      ['network error', () => Promise.reject(new TypeError('blocked'))],
+      ['HTTP 500', () => Promise.resolve(new Response('x', { status: 500 }))],
+      ['not a style', () => Promise.resolve(new Response('{"a":1}'))],
+    ]
+    it.each(failures)('%s: the old style and pins stay, the app is told', async (_n, impl) => {
+      fetchMock.mockImplementation(impl)
+      const onBasemapUnavailable = vi.fn()
+      const { rerender } = render(<MapView stations={stations} selectedId={null} theme="light" onSelect={noop} onBasemapUnavailable={onBasemapUnavailable} />)
+      fireStyleLoad()
+      rerender(<MapView stations={stations} selectedId={null} theme="light" basemap="classic" onSelect={noop} onBasemapUnavailable={onBasemapUnavailable} />)
+      await waitFor(() => expect(onBasemapUnavailable).toHaveBeenCalledOnce())
+      expect(h.map.setStyle).not.toHaveBeenCalled() // the satellite style with our pins was never dropped
+      expect(h.sources.has('stations')).toBe(true)
+    })
+
+    it('a hung request never swaps styles; a late answer after switching back is ignored', async () => {
+      let answer!: (r: Response) => void
+      fetchMock.mockImplementation(() => new Promise<Response>((r) => (answer = r)))
+      const { rerender } = render(<MapView stations={stations} selectedId={null} theme="light" onSelect={noop} />)
+      fireStyleLoad()
+      rerender(<MapView stations={stations} selectedId={null} theme="light" basemap="classic" onSelect={noop} />)
+      expect(h.map.setStyle).not.toHaveBeenCalled()
+      rerender(<MapView stations={stations} selectedId={null} theme="light" basemap="satellite" onSelect={noop} />)
+      answer(new Response(JSON.stringify(classicStyle)))
+      await Promise.resolve()
+      await new Promise((r) => setTimeout(r, 0))
+      expect(h.map.setStyle).not.toHaveBeenCalled()
+    })
+
+    it('starting on classic with a blocked style still draws pins on the blank style', async () => {
+      fetchMock.mockImplementation(() => Promise.reject(new TypeError('blocked')))
+      const onBasemapUnavailable = vi.fn()
+      render(<MapView stations={stations} selectedId={null} theme="light" basemap="classic" onSelect={noop} onBasemapUnavailable={onBasemapUnavailable} />)
+      fireStyleLoad()
+      expect(h.sources.has('stations')).toBe(true)
+      await waitFor(() => expect(onBasemapUnavailable).toHaveBeenCalled())
+    })
+
+    it('a map error event re-adds the pins if the source is missing', () => {
+      render(<MapView stations={stations} selectedId={null} theme="light" onSelect={noop} />)
+      fireStyleLoad()
+      h.sources.clear()
+      h.layers.clear()
+      h.handlers['error']![0]!()
+      expect(h.sources.has('stations')).toBe(true)
+      expect(h.layers.has('pins')).toBe(true)
     })
   })
 
