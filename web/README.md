@@ -29,6 +29,17 @@ python -m data_monitoring export-dashboard   # writes web/public/data by default
 The format is described in `docs/data-contract.md`. Every file is validated at runtime in
 `src/lib/data.ts`; unit tests use small hand-made fixtures in `src/test-fixtures/` only.
 
+## Live state
+
+The current state of each station (bikes, free spaces, maintenance flag) is read live from the public
+Bajs feed, `https://maps.nextbike.net/maps/nextbike-live.json?domains=hd`, straight from the browser
+(`src/lib/live.ts`, `src/hooks/use-live.ts`): once on load, then every 60 s while the tab is visible, with
+an 8 s timeout and exponential back-off (up to 5 min) after failures. Only `station.latest` is replaced;
+all statistics, profiles, history and the city chart stay from the exported data. The parsing rules mirror
+`src/data_monitoring/collectors/bajs.py`. While live data is missing or failing the app shows the collected
+snapshot and labels it as such. The visitor's IP address is visible to maps.nextbike.net. The e2e fixture
+(`e2e/fixtures.ts`) aborts the feed for every test; specs that need a feed register their own route.
+
 ## End-to-end tests
 
 `npm run e2e` builds the app, serves it with `vite preview` and runs the Playwright specs in `e2e/`

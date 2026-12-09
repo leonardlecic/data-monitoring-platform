@@ -67,6 +67,14 @@ učitava izravno, bez poslužitelja.
 ./.venv/Scripts/python.exe -m data_monitoring export-dashboard --database data/monitoring.sqlite3 --out web/public/data
 ```
 
+Trenutno stanje stanica BajsUI uzima uživo: preglednik svake minute (dok je
+stranica otvorena) izravno čita javni Bajs izvor
+`https://maps.nextbike.net/maps/nextbike-live.json?domains=hd` i time zamjenjuje samo
+zadnje stanje stanice (bicikli, slobodna mjesta, održavanje). Taj servis pritom vidi IP
+adresu posjetitelja. Sve statistike, grafovi i povijest ostaju iz izvezenih podataka
+do zadnje snimke u bazi. Ako uživo nije dostupno, prikazuje se zadnja snimka i to je
+jasno označeno.
+
 Vremena u bazi spremljena su u UTC-u, a izvoz ih pretvara u vrijeme
 Europe/Zagreb (uz ljetno i zimsko računanje) pa su dan u tjednu i sat
 lokalni. Snimke stanica na održavanju ne ulaze u postotke bez bicikala

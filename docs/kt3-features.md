@@ -16,6 +16,7 @@ Cilj: statička web nadzorna ploča (bez backenda) objavljena na GitHub Pagesu.
 - [x] Minimalistički, responzivan dizajn; svijetla i tamna tema; zeleni naglasak.
 - [x] Najbolje vrijeme za posudbu u panelu stanice.
 - [x] Gradski dnevni obrazac praznih stanica po satu na pregledu.
+- [x] Stanje uživo izravno iz javnog Bajs izvora (osvježava se svake minute dok je stranica vidljiva; statistike ostaju iz izvoza; uz jasnu oznaku i povratak na zadnju snimku).
 - [x] Dijalog "O podacima" s objašnjenjem obrade i pokrivenosti.
 
 ## Podaci i isporuka

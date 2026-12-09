@@ -12,6 +12,10 @@ Format slijedi [Keep a Changelog](https://keepachangelog.com/hr/1.1.0/).
   Vrijeme se pretvara iz UTC-a u Europe/Zagreb, snimke održavanja ne ulaze u postotke
   (računaju se kao zaseban udio), a uz svaku vrijednost izvozi se broj uzoraka.
   Povijest po satima obuhvaća cijelo razdoblje prikupljanja (opcionalno `--history-days`).
+- Stanje uživo u BajsUI-ju: preglednik svake minute (dok je stranica vidljiva) čita javni Bajs
+  izvor izravno i prikazuje trenutne brojeve bicikala, slobodnih mjesta i održavanja; statistike i
+  povijest ostaju iz izvoza. Oznaka "Uživo" i vrijeme prikazuju se samo kad izvor odgovara, a
+  inače stoji zadnja snimka s napomenom da uživo nije dostupno.
 - Gradski profil `city.json` (udio praznih snimki i prosjek po lokalnom danu i satu).
 - Fiksni testni primjer (`scripts/make_parity_fixture.py`, `web/src/test-fixtures/parity/`) s
   očekivanim izvozom; test provjerava da se izvoz podudara bajt po bajt.
