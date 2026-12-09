@@ -1,0 +1,110 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{lmroman10-regular.otf}[
+    BoldFont=lmroman10-bold.otf,
+    ItalicFont=lmroman10-italic.otf,
+    BoldItalicFont=lmroman10-bolditalic.otf]
+  \setmonofont{lmmono10-regular.otf}
+\fi
+\usepackage[croatian]{babel}
+\usepackage[margin=24mm]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[itemize]{nosep,leftmargin=16pt,topsep=3pt}
+\setlist[enumerate]{nosep,leftmargin=18pt,topsep=3pt}
+\hypersetup{pdftitle={Data Monitoring Platform - Izvješće 3},pdfauthor={Leonard Lečić i Dario Golubović}}
+\AtEndDocument{\clearpage\ifnum\value{page}=3\relax\else
+\PackageError{KT3}{Izvjesce mora imati dvije stranice}{Prilagodite duljinu sadrzaja.}\fi}
+\begin{document}
+\begin{center}
+{\Large\bfseries Data Monitoring Platform}\\[5pt]
+{\large Izvješće 3 -- Treća kontrolna točka}\\[7pt]
+Leonard Lečić i Dario Golubović\\
+Skriptni jezici \quad | \quad 18. prosinca 2026.
+\end{center}
+
+\section*{1. Napredak u trećoj kontrolnoj točki}
+Prema planu iz drugog izvješća napravili smo web aplikaciju
+\textbf{BajsUI} (verzija 1.0.0). Prikazuje kartu stanica, povijest
+i statistiku svake stanice, popis stanica koje najčešće nemaju
+bicikala te favorite s uobičajenim vremenom korištenja. S ovom
+točkom uvodimo i verzioniranje: promjene vodimo u datoteci
+\texttt{CHANGELOG.md}, a verzija 1.0.0 upisana je u Python projekt
+i u web aplikaciju. Učitavanje vlastite baze kroz sučelje razmotrili
+smo, ali ga nismo napravili jer je izvan opsega ove točke.
+
+\section*{2. Izvoz podataka}
+Aplikacija je statička web stranica bez poslužitelja, pa podatke
+za nju priprema Python naredba \texttt{export-dashboard}. Ona iz
+SQLite baze izrađuje JSON datoteke (ukupno oko 8~MB). Vrijeme
+pretvara iz UTC-a u vremensku zonu Europe/Zagreb, uz ljetno i
+zimsko računanje vremena.
+
+Snimke stanica na održavanju ne ulaze u udio praznih stanica ni u
+prosjek bicikala, nego se iskazuju zasebno. Uz svaku vrijednost
+izvozi se broj uzoraka. Praznine u prikupljanju ne popunjavamo:
+računaju se samo postojeće snimke. Koordinate stanica jednom smo
+preuzeli iz javnog Bajs (Nextbike) feeda.
+
+\section*{3. Aplikacija BajsUI}
+Lijeva bočna traka sadrži pretragu, sažetak i navigaciju
+(Pregled, Karta, Najčešće prazne, Favoriti, Postavke). Karta ima
+jedan pin po stanici, obojen prema dostupnosti. Zadani je satelitski
+prikaz, uz prebacivanje na klasičnu kartu.
+
+Klikom na stanicu otvara se panel sa statistikom: udio vremena bez
+bicikala, prosječan broj bicikala, udio održavanja i broj uzoraka.
+Panel ima graf po satima, graf povijesti za cijelo razdoblje s
+rasponom 7 dana, 14 dana ili sve te savjet \emph{Najbolje vrijeme}.
+Na pregledu je gradski graf praznih stanica po satima. Popis
+\emph{Najčešće prazne} ne uključuje održavanje i traži najmanje
+100 uzoraka. Favoriti s uobičajenim vremenom korištenja spremaju se
+lokalno u pregledniku, pa se ne sinkroniziraju među uređajima.
+Dijalog \emph{O podacima} objašnjava obradu. Dostupne su svijetla i
+tamna tema sa zelenim naglaskom te raspored prilagođen od mobitela
+do širokih zaslona.
+
+\newpage
+\section*{4. Podaci i objava}
+Prikazani podaci obuhvaćaju razdoblje od 6. studenoga 2026. u 22:11
+do 8. prosinca 2026. u 16:07 (po zagrebačkom vremenu), odnosno
+\textbf{7.401 snimku} s po 200 stanica. Podatke prikuplja kolega
+Leonard Lečić na svojem računalu.
+
+Koristimo \textbf{Vite}, \textbf{React}, \textbf{TypeScript},
+\textbf{Tailwind CSS}, \textbf{shadcn/ui} i \textbf{MapLibre GL}.
+Za objavu su u GitHub Actionsu definirani tijekovi za provjere i za
+GitHub Pages. \textbf{Prva objava još nije obavljena}, pa
+aplikacija za sada radi samo lokalno.
+
+\section*{5. Provjere i poteškoće}
+Prošla su \textbf{105 Python testova} (pytest), \textbf{217 testova}
+u Vitestu i \textbf{34 end-to-end testa} u Playwrightu, od kojih
+16 provjerava pristupačnost alatom axe. Ruff te provjere tipova i
+lintera prolaze bez primjedbi.
+
+Neovisni pregledi koda otkrili su greške koje smo ispravili:
+slobodna parkirna mjesta prikazivala su se kao kapacitet, savjet
+\emph{Najbolje vrijeme} pogrešno je radio oko ponoći, tijekom
+učitavanja prikazivala se lažna poruka da stanica nije pronađena,
+a jedan end-to-end test bio je nestabilan zbog selektora.
+Ograničenje je što su favoriti vezani uz pojedini preglednik.
+
+\section*{6. Plan za nastavak rada}
+Za KT4, do 22. siječnja, planiramo povezati podatke s vremenskim
+API-jem Open-Meteo i usporediti dostupnost bicikala u kišnim i
+suhim terminima. Zatim ćemo dodati obavijesti e-poštom. Na kraju ćemo
+provjeriti cijeli postupak, ispraviti preostale greške i dovršiti
+upute. Posao dijelimo na analizu i prikaz te povezivanje s vremenom
+i obavijestima, uz zajedničku provjeru aplikacije. Prvu objavu na
+GitHub Pagesu napravit ćemo čim uključimo Pages u postavkama repozitorija.
+
+\end{document}
