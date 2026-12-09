@@ -68,6 +68,22 @@ test('O podacima dialog opens, explains and closes with Escape', async ({ page }
   await expect(d).toBeHidden()
 })
 
+test('O podacima dialog traps keyboard focus and returns it on close', async ({ page }) => {
+  await page.goto('/')
+  await waitForData(page)
+  const opener = page.getByRole('button', { name: /O podacima/ })
+  await opener.click()
+  const d = page.getByRole('dialog', { name: 'O podacima' })
+  await expect(d).toBeVisible()
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab')
+    await expect(d.locator(':focus')).toHaveCount(1)
+  }
+  await page.keyboard.press('Escape')
+  await expect(d).toBeHidden()
+  await expect(opener).toBeFocused()
+})
+
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 800 } })
   test('drawer and bottom sheet', async ({ page }) => {
