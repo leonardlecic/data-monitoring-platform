@@ -14,6 +14,7 @@ from time import monotonic, sleep
 from data_monitoring import __version__
 from data_monitoring.collectors.bajs import fetch_stations, parse_stations
 from data_monitoring.config import load_settings
+from data_monitoring.export.dashboard import ExportError, export_dashboard
 from data_monitoring.storage.snapshots import latest_status, save_snapshot
 from data_monitoring.windows_power import keep_awake
 
@@ -40,6 +41,20 @@ def _watch(database: Path, timeout_seconds: int, interval_minutes: int) -> None:
         sleep(max(0, interval_seconds - (monotonic() - started)))
 
 
+def _export(args: argparse.Namespace) -> int:
+    try:
+        meta, skipped_geo = export_dashboard(
+            args.database, args.geo, args.out, args.timezone, args.history_days
+        )
+    except (ExportError, OSError) as exc:
+        print(f"Export failed: {exc}", file=sys.stderr)
+        return 1
+    if skipped_geo:
+        print(f"Warning: skipped {skipped_geo} invalid geo entries", file=sys.stderr)
+    print(f"Exported {meta['stations']} stations ({meta['snapshots']} snapshots) to {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Data Monitoring Platform")
     parser.add_argument("--version", action="version", version=__version__)
@@ -48,6 +63,12 @@ def main(argv: list[str] | None = None) -> int:
     collect = subparsers.add_parser("collect", help="Save one Bajs station snapshot")
     status = subparsers.add_parser("status", help="Show the latest stored station counts")
     watch = subparsers.add_parser("watch", help="Collect Bajs snapshots at the configured interval")
+    export = subparsers.add_parser("export-dashboard", help="Export static JSON for BajsUI")
+    export.add_argument("--database", type=Path, required=True, help="SQLite snapshot database")
+    export.add_argument("--geo", type=Path, default=Path("config/bajs-stations-geo.json"))
+    export.add_argument("--out", type=Path, default=Path("web/public/data"))
+    export.add_argument("--timezone", default="Europe/Zagreb")
+    export.add_argument("--history-days", type=int, help="Limit history (default: whole period)")
     for command in (check, collect, status, watch):
         command.add_argument("--config", type=Path, default=Path("config/settings.example.toml"))
     for command in (collect, status, watch):
@@ -57,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     watch.add_argument("--log-file", type=Path, help="Write to a rotating log file")
     watch.add_argument("--keep-awake", action="store_true", help="Prevent idle sleep on Windows")
     args = parser.parse_args(argv)
+    if args.command == "export-dashboard":
+        return _export(args)
     if args.command == "collect":
         if (args.from_json is None) != (args.captured_at is None):
             collect.error("--from-json and --captured-at must be supplied together")
