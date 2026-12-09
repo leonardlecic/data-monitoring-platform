@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/kt3
     paths:
       - 'web/**'
       - '.github/workflows/pages.yml'

@@ -9,11 +9,11 @@ BajsUI (`web/`) je statički Vite/React dashboard koji se objavljuje na GitHub P
 
 Ako je vlasnik repozitorija druga osoba od one koja pusha, Pages mora uključiti vlasnik repozitorija (ili netko s admin pravima).
 
-Napomena: environment `github-pages` treba dopustiti deploy samo s grane `main` (Settings -> Environments -> github-pages -> Deployment branches), jer se `workflow_dispatch` može pokrenuti s bilo koje grane. Pages mora omogućiti vlasnik repozitorija.
+Napomena: environment `github-pages` ograničava s kojih grana se smije objavljivati (Settings -> Environments -> github-pages -> Deployment branches). Za objavu s grane `feat/kt3` vlasnik mora dodati tu granu (uz `main`); nakon završetka KT3 granu treba ukloniti. Pages mora omogućiti vlasnik repozitorija.
 
 ## Kako se deploy pokreće
 
-- Automatski: push na `main` koji mijenja `web/**` ili `.github/workflows/pages.yml` (workflow `Deploy BajsUI to GitHub Pages`).
+- Automatski: push na `main` ili `feat/kt3` koji mijenja `web/**` ili `.github/workflows/pages.yml` (workflow `Deploy BajsUI to GitHub Pages`).
 - Ručno: **Actions -> Deploy BajsUI to GitHub Pages -> Run workflow**.
 
 CI (`ci.yml`) se vrti na pull requestovima te pushevima na `feat/**` i `main`; samo provjerava, ne objavljuje.
